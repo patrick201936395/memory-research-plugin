@@ -43,9 +43,10 @@ const stamp = (t) =>
   });
 function App() {
   const [s, setS] = useState(emptyState()),
-    [page, setPage] = useState("session"),
+    [requestedPage, setPage] = useState("session"),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
+    [loaded, setLoaded] = useState(false),
     [attemptedStart, setAttemptedStart] = useState(false),
     [confirmReset, setConfirmReset] = useState(false),
     [connection, setConnection] = useState("");
@@ -60,7 +61,10 @@ function App() {
   const fieldErrors = attemptedStart ? sessionConfigErrors(config) : {};
   useEffect(() => {
     read()
-      .then(setS)
+      .then((state) => {
+        setS(state);
+        setLoaded(true);
+      })
       .catch((e) => setError(e.message));
     return subscribe(setS);
   }, []);
@@ -82,6 +86,9 @@ function App() {
     queue = pending(s),
     memories = saved(s),
     ended = session?.status === "ended";
+  // Keep the end-of-conversation review in participant mode until all decisions are made.
+  const participantMode = !!session && (!ended || queue.length > 0);
+  const page = participantMode ? "session" : requestedPage;
   const reviews =
     session?.condition === "manual"
       ? queue.slice(0, 1)
@@ -137,58 +144,73 @@ function App() {
       return;
     }
     const state = await act({ type: "START", config });
-    if (state) setPage("session");
+    if (state) {
+      setPage("session");
+      if (state.session.demo) await act({ type: "SAMPLE" });
+    }
   };
+  if (!loaded)
+    return (
+      <main className="session-loading" role="status">
+        {error || "Loading your session…"}
+      </main>
+    );
   return (
     <div className="app">
-      <aside className="rail">
-        <a className="wordmark" href="#" onClick={(e) => e.preventDefault()}>
-          <IconFingerprint size={27} />
-          <span>
-            Memory<span className="muted"> / study</span>
-          </span>
-        </a>
-        <nav>
-          {[
-            ["session", IconAdjustmentsHorizontal, "Study session"],
-            ["memories", IconBookmark, "Saved memories"],
-            ["activity", IconActivity, "Activity log"],
-          ].map(([p, Icon, label]) => (
-            <button
-              key={p}
-              className={"nav-item " + (page === p ? "active" : "")}
-              onClick={() => setPage(p)}
-            >
-              <Icon size={19} />
-              <span>{label}</span>
-              {p === "memories" && (
-                <span className="count">{memories.length}</span>
-              )}
-            </button>
-          ))}
-        </nav>
-        <div className="rail-footer">
-          <span className="status-dot" />
-          Local research prototype<p>INFO 290T · Berkeley</p>
-        </div>
-      </aside>
+      {!participantMode && (
+        <aside className="rail">
+          <a className="wordmark" href="#" onClick={(e) => e.preventDefault()}>
+            <IconFingerprint size={27} />
+            <span>
+              Memory<span className="muted"> / study</span>
+            </span>
+          </a>
+          <nav>
+            {[
+              ["session", IconAdjustmentsHorizontal, "Study session"],
+              ["memories", IconBookmark, "Saved memories"],
+              ["activity", IconActivity, "Activity log"],
+            ].map(([p, Icon, label]) => (
+              <button
+                key={p}
+                className={"nav-item " + (page === p ? "active" : "")}
+                onClick={() => setPage(p)}
+              >
+                <Icon size={19} />
+                <span>{label}</span>
+                {p === "memories" && (
+                  <span className="count">{memories.length}</span>
+                )}
+              </button>
+            ))}
+          </nav>
+          <div className="rail-footer">
+            <span className="status-dot" />
+            Local research prototype<p>INFO 290T · Berkeley</p>
+          </div>
+        </aside>
+      )}
       <div
         className={
-          "workspace" + (session && page === "session" ? " in-session" : "")
+          "workspace" +
+          (session && page === "session" ? " in-session" : "") +
+          (participantMode ? " participant-workspace" : "")
         }
       >
-        <header>
-          <span>Personal-agent memory controls</span>
-          <span className="badge">
-            {!session
-              ? "Ready to start"
-              : session.demo
-                ? "Practice session"
-                : ended
-                  ? "Session complete"
-                  : "Live session"}
-          </span>
-        </header>
+        {!participantMode && (
+          <header>
+            <span>Personal-agent memory controls</span>
+            <span className="badge">
+              {!session
+                ? "Ready to start"
+                : session.demo
+                  ? "Practice session"
+                  : ended
+                    ? "Session complete"
+                    : "Live session"}
+            </span>
+          </header>
+        )}
         <main>
           {!(session && page === "session") && (
             <div className="page-title">
@@ -425,13 +447,11 @@ function App() {
                     aria-label={CONDITIONS[session.condition]}
                   >
                     <div className="session-toolbar">
-                      <span className="badge">
-                        {session.demo
-                          ? "Practice session"
-                          : ended
-                            ? "Conversation ended"
-                            : "Live session"}
-                      </span>
+                      <PromptCard
+                        key={session.sessionId}
+                        prompt={SCENARIOS[session.scenarioId].prompt}
+                        buttonOnly
+                      />
                       {!ended && (
                         <Button
                           size="sm"
@@ -587,54 +607,43 @@ function App() {
                       </div>
                     )}
                   </section>
-                  <div
-                    className={
-                      "session-status " +
-                      (s.runtime.phase === "error" ? "has-error" : "")
-                    }
-                    role="status"
-                  >
-                    <span
+                  {(!participantMode ||
+                    ["error", "paused", "finishing"].includes(
+                      s.runtime.phase,
+                    )) && (
+                    <div
                       className={
-                        "status-dot " +
-                        (s.runtime.phase === "error" ? "bad" : "")
+                        "session-status " +
+                        (s.runtime.phase === "error" ? "has-error" : "")
                       }
-                    />
-                    {s.runtime.message}
-                  </div>
-                  {!ended && (
-                    <PromptCard
-                      key={session.scenarioId}
-                      prompt={SCENARIOS[session.scenarioId].prompt}
-                      compact
-                    />
-                  )}
-                  {session.demo && !ended && (
-                    <div className="practice-actions">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={busy || session.status !== "running"}
-                        onClick={() => act({ type: "SAMPLE" })}
-                      >
-                        Load sample memories
-                      </Button>
+                      role="status"
+                    >
+                      <span
+                        className={
+                          "status-dot " +
+                          (s.runtime.phase === "error" ? "bad" : "")
+                        }
+                      />
+                      {s.runtime.message}
                     </div>
                   )}
-                  <details className="session-info">
-                    <summary>Session details</summary>
-                    <p>
-                      {session.participantId} ·{" "}
-                      {SCENARIOS[session.scenarioId].name}
-                    </p>
-                    <p>
-                      {session.demo
-                        ? "Sample data"
-                        : session.conversationPlatform}{" "}
-                      · {session.processingProvider} · Every {session.interval}s
-                    </p>
-                  </details>
-                  {ended && (
+                  {!participantMode && (
+                    <details className="session-info">
+                      <summary>Session details</summary>
+                      <p>
+                        {session.participantId} ·{" "}
+                        {SCENARIOS[session.scenarioId].name}
+                      </p>
+                      <p>
+                        {session.demo
+                          ? "Sample data"
+                          : session.conversationPlatform}{" "}
+                        · {session.processingProvider} · Every{" "}
+                        {session.interval}s
+                      </p>
+                    </details>
+                  )}
+                  {ended && !participantMode && (
                     <div className="end-actions">
                       <Button
                         variant="outlined"
@@ -766,7 +775,7 @@ function App() {
               )}
             </>
           )}
-          {session && (
+          {session && !participantMode && (
             <footer>
               <span>
                 {session.participantId} · {stamp(session.startedAt)}
@@ -783,7 +792,7 @@ function App() {
         </main>
       </div>
       <Toasts s={s} />
-      {confirmReset && (
+      {confirmReset && !participantMode && (
         <div className="modal-backdrop">
           <section
             className="confirm panel"
@@ -957,7 +966,7 @@ function MemoryCard({
     </article>
   );
 }
-function PromptCard({ prompt, compact = false }) {
+function PromptCard({ prompt, compact = false, buttonOnly = false }) {
   const [copied, setCopied] = useState(false),
     [copyError, setCopyError] = useState("");
   useEffect(() => {
@@ -976,6 +985,29 @@ function PromptCard({ prompt, compact = false }) {
       );
     }
   };
+  if (buttonOnly)
+    return (
+      <div className="copy-prompt-control">
+        <Button
+          size="sm"
+          variant="outlined"
+          prefix={copied ? IconCheck : IconCopy}
+          onClick={copy}
+        >
+          {copied ? "Copied!" : "Copy prompt"}
+        </Button>
+        {copyError && (
+          <p role="alert" className="copy-error">
+            {copyError}
+            <br />
+            {prompt}
+          </p>
+        )}
+        <span className="sr-only" role="status">
+          {copied ? "Prompt copied to clipboard" : ""}
+        </span>
+      </div>
+    );
   return (
     <section
       className={"prompt-card " + (compact ? "compact-prompt" : "")}

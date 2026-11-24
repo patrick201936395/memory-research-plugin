@@ -978,3 +978,29 @@ textarea:focus-visible {
     padding: 15px;
   }
 }
+
+.participant-workspace {
+  margin-left: 0;
+  width: 100%;
+}
+.participant-workspace main {
+  max-width: 760px;
+  padding-top: 22px;
+}
+.participant-workspace .session-toolbar {
+  margin-bottom: 26px;
+}
+.copy-prompt-control {
+  min-width: 0;
+}
+.copy-prompt-control .copy-error {
+  font-size: 12px;
+  color: #923636;
+  max-width: 280px;
+  margin-top: 10px;
+}
+@media (max-width: 620px) {
+  .participant-workspace main {
+    padding-top: 18px;
+  }
+}
