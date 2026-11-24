@@ -112,6 +112,36 @@ const normalized = (s) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+export function sessionConfigErrors(config = {}) {
+  const errors = {};
+  if (typeof config.participantId !== "string" || !config.participantId.trim())
+    errors.participantId = "Enter a participant ID, such as P001.";
+  if (!Object.hasOwn(CONDITIONS, config.condition))
+    errors.condition = "Select a memory review condition.";
+  if (!Object.hasOwn(SCENARIOS, config.scenarioId))
+    errors.scenarioId = "Select a study scenario.";
+  if (!["codex", "anthropic"].includes(config.processingProvider))
+    errors.processingProvider =
+      "Select Codex or Anthropic as the processing provider.";
+  const interval =
+    typeof config.interval === "number" || typeof config.interval === "string"
+      ? Number(config.interval)
+      : NaN;
+  if (!Number.isInteger(interval) || interval < 5 || interval > 15)
+    errors.interval =
+      "Capture interval must be a whole number from 5 to 15 seconds (for example, 8).";
+  return errors;
+}
+export function validateSessionConfig(config = {}) {
+  const errors = sessionConfigErrors(config);
+  if (Object.keys(errors).length)
+    throw new Error(Object.values(errors).join(" "));
+  return {
+    ...config,
+    participantId: config.participantId.trim(),
+    interval: Number(config.interval),
+  };
+}
 export function apply(state, action) {
   const s = structuredClone(state);
   const { type } = action;
@@ -119,19 +149,7 @@ export function apply(state, action) {
   if (type === "START") {
     if (s.session)
       throw new Error("Reset the previous session before starting another.");
-    const c = action.config;
-    if (
-      !c.participantId?.trim() ||
-      !CONDITIONS[c.condition] ||
-      !SCENARIOS[c.scenarioId] ||
-      !["codex", "anthropic"].includes(c.processingProvider) ||
-      !Number.isInteger(c.interval) ||
-      c.interval < 5 ||
-      c.interval > 15
-    )
-      throw new Error(
-        "Check participant, condition, scenario, provider, and capture interval.",
-      );
+    const c = validateSessionConfig(action.config);
     s.session = {
       sessionId: id(),
       participantId: c.participantId.trim(),
