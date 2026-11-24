@@ -15,10 +15,10 @@ A working Manifest V3 Chrome research prototype for **INFO 290T Personal-Agent M
 
 ### Processor setup
 
-**Codex:** Install the Codex CLI and run `codex login` once in your terminal. The companion uses that account, an ephemeral read-only invocation, and a temporary screenshot file that is deleted after processing. It ignores user configuration to avoid loading unrelated MCP integrations. Default model: `gpt-5.4`. Override with `CODEX_MODEL` or set `CODEX_BIN` to the CLI's absolute path before starting the companion. The installed CLI must support `exec --image --output-schema --ephemeral --ignore-user-config`.
+**Codex:** Install the Codex CLI and run `codex login` once in your terminal. The companion uses that account, an ephemeral read-only invocation, and a temporary screenshot file that is deleted after processing. It ignores user configuration to avoid loading unrelated MCP integrations. The model is selected from your local Codex account’s cached image-capable models and kept fixed for the companion process. Override with `CODEX_MODEL` or set `CODEX_BIN` to the CLI's absolute path before starting the companion. The installed CLI must support `exec --image --output-schema --ephemeral --ignore-user-config`.
 
 ```sh
-CODEX_MODEL=gpt-5.4 npm run companion
+npm run companion
 ```
 
 **Anthropic:** Set `ANTHROPIC_API_KEY` in the companion's terminal environment. Default model: `claude-sonnet-4-5-20250929`; override with `ANTHROPIC_MODEL`. API credentials stay in the local companion, never in the extension. Anthropic API usage requires an API account; a Claude website subscription alone is not an API credential.
