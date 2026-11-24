@@ -27,7 +27,7 @@ test("installed MV3 extension captures all platforms, skips duplicates, pauses, 
       (await context.waitForEvent("serviceworker"));
     const id = new URL(worker.url()).host;
     const panel = await context.newPage();
-    await panel.goto(`chrome-extension://${id}/index.html`);
+    await panel.goto(`chrome-extension://${id}/sidepanel.html`);
     const command = (action) =>
       panel.evaluate((a) => chrome.runtime.sendMessage(a), action);
     const state = async () => (await command({ type: "GET" })).state;

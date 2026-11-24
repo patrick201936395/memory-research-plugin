@@ -18,7 +18,7 @@
     "type": "module"
   },
   "action": { "default_title": "Open Memory Study" },
-  "side_panel": { "default_path": "index.html" },
+  "side_panel": { "default_path": "sidepanel.html" },
   "content_scripts": [
     {
       "matches": [

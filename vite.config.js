@@ -4,5 +4,8 @@ import tailwind from "@tailwindcss/vite";
 export default defineConfig({
   base: "./",
   plugins: [react(), tailwind()],
-  build: { chunkSizeWarningLimit: 900 },
+  build: {
+    chunkSizeWarningLimit: 900,
+    rollupOptions: { input: "sidepanel.html" },
+  },
 });
