@@ -104,3 +104,23 @@ test("narrow side panel and desktop render without overflow or runtime errors", 
   });
   expect(errors).toEqual([]);
 });
+
+test("invalid capture interval points to the field and can be corrected", async ({
+  page,
+}) => {
+  await page.getByLabel("Practice with sample memories").check();
+  await page.getByLabel("Participant ID").fill("P001");
+  const interval = page.getByLabel("Capture interval (seconds)");
+  await interval.fill("2");
+  await page.getByRole("button", { name: "Start Session" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Capture interval must be a whole number from 5 to 15 seconds",
+  );
+  await expect(interval).toBeFocused();
+  await interval.fill("8");
+  await page.getByRole("button", { name: "Start Session" }).click();
+  await expect(
+    page.getByRole("button", { name: "End Conversation" }),
+  ).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

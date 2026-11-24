@@ -4,6 +4,7 @@ import {
   SAMPLE,
   platformFor,
   validateCandidates,
+  validateSessionConfig,
 } from "../shared/study.js";
 import {
   signature,
@@ -217,7 +218,7 @@ async function handle(message, sender) {
     return { providerInfo: health.providers.join(" / ") };
   }
   if (message.type === "START") {
-    let config = { ...message.config };
+    let config = validateSessionConfig(message.config);
     if (!config.demo) {
       const [tab] = await chrome.tabs.query({
         active: true,

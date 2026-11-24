@@ -23,6 +23,7 @@ import {
   pending,
   saved,
   exportSession,
+  sessionConfigErrors,
   eventsCsv,
 } from "../shared/study.js";
 import { read, send, subscribe } from "./bridge.js";
@@ -45,6 +46,7 @@ function App() {
     [page, setPage] = useState("session"),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
+    [attemptedStart, setAttemptedStart] = useState(false),
     [confirmReset, setConfirmReset] = useState(false),
     [connection, setConnection] = useState("");
   const [config, setConfig] = useState({
@@ -55,6 +57,7 @@ function App() {
     interval: 8,
     demo: false,
   });
+  const fieldErrors = attemptedStart ? sessionConfigErrors(config) : {};
   useEffect(() => {
     read()
       .then(setS)
@@ -123,6 +126,13 @@ function App() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const start = async () => {
+    setAttemptedStart(true);
+    const errors = sessionConfigErrors(config);
+    if (Object.keys(errors).length) {
+      setError(Object.values(errors).join(" "));
+      document.getElementById(`setup-${Object.keys(errors)[0]}`)?.focus();
+      return;
+    }
     const state = await act({ type: "START", config });
     if (state) setPage("session");
   };
@@ -220,6 +230,9 @@ function App() {
                     <div className="form-grid">
                       <Input
                         label="Participant ID"
+                        id="setup-participantId"
+                        invalid={!!fieldErrors.participantId}
+                        hint={fieldErrors.participantId}
                         placeholder="e.g. P001"
                         value={config.participantId}
                         onChange={(e) =>
@@ -319,6 +332,13 @@ function App() {
                       </label>
                       <Input
                         label="Capture interval (seconds)"
+                        id="setup-interval"
+                        invalid={!!fieldErrors.interval}
+                        hint={
+                          fieldErrors.interval ||
+                          "Use whole seconds, from 5 to 15. Default: 8."
+                        }
+                        step="1"
                         type="number"
                         min="5"
                         max="15"
@@ -326,7 +346,7 @@ function App() {
                         onChange={(e) =>
                           setConfig({
                             ...config,
-                            interval: Number(e.target.value),
+                            interval: e.target.value,
                           })
                         }
                       />

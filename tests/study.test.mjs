@@ -9,6 +9,8 @@ import {
   validateCandidates,
   platformFor,
   exportSession,
+  sessionConfigErrors,
+  validateSessionConfig,
 } from "../shared/study.js";
 const start = (condition) =>
   apply(emptyState(), {
@@ -124,4 +126,36 @@ test("duplicate presentation acknowledgments are logged once", () => {
     s.events.filter((e) => e.eventType === "review_shown").length,
     1,
   );
+});
+
+test("session setup identifies invalid fields and normalizes numeric input", () => {
+  const config = {
+    participantId: " P001 ",
+    condition: "manual",
+    scenarioId: "travel",
+    processingProvider: "codex",
+    interval: "8",
+  };
+  assert.deepEqual(sessionConfigErrors(config), {});
+  assert.equal(validateSessionConfig(config).interval, 8);
+  assert.equal(validateSessionConfig(config).participantId, "P001");
+  for (const interval of ["", 0, 4, 16, 7.5, "eight", null, true]) {
+    assert.deepEqual(
+      Object.keys(sessionConfigErrors({ ...config, interval })),
+      ["interval"],
+    );
+    assert.throws(
+      () => validateSessionConfig({ ...config, interval }),
+      /whole number from 5 to 15/,
+    );
+  }
+  assert.throws(
+    () => validateSessionConfig({ ...config, participantId: " " }),
+    /Enter a participant ID/,
+  );
+  for (const field of ["condition", "scenarioId", "processingProvider"])
+    assert.deepEqual(
+      Object.keys(sessionConfigErrors({ ...config, [field]: "invalid" })),
+      [field],
+    );
 });
