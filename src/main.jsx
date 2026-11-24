@@ -5,7 +5,7 @@ import { Input } from "@photon-ai/pho-ui/components/input";
 import {
   IconFingerprint,
   IconArrowUpRight,
-  IconPlayerPlay,
+  IconCopy,
   IconCheck,
   IconDownload,
   IconBookmark,
@@ -88,6 +88,9 @@ function App() {
       : session?.condition === "summary" && ended
         ? queue
         : [];
+  useEffect(() => {
+    if (page === "session") window.scrollTo({ top: 0 });
+  }, [session?.sessionId, ended, page]);
   const [selected, setSelected] = useState([]);
   useEffect(() => {
     setSelected(queue.map((c) => c.candidateId));
@@ -169,7 +172,11 @@ function App() {
           Local research prototype<p>INFO 290T · Berkeley</p>
         </div>
       </aside>
-      <div className="workspace">
+      <div
+        className={
+          "workspace" + (session && page === "session" ? " in-session" : "")
+        }
+      >
         <header>
           <span>Personal-agent memory controls</span>
           <span className="badge">
@@ -183,33 +190,35 @@ function App() {
           </span>
         </header>
         <main>
-          <div className="page-title">
-            <div>
-              <p className="eyebrow">
-                {page === "session"
-                  ? "Your conversation, remembered with care"
-                  : page === "memories"
-                    ? "A little context for next time"
-                    : "Every decision, accounted for"}
-              </p>
-              <h1>
-                {page === "session"
-                  ? "Study session"
-                  : page === "memories"
-                    ? "Saved memories"
-                    : "Activity log"}
-              </h1>
+          {!(session && page === "session") && (
+            <div className="page-title">
+              <div>
+                <p className="eyebrow">
+                  {page === "session"
+                    ? "Your conversation, remembered with care"
+                    : page === "memories"
+                      ? "A little context for next time"
+                      : "Every decision, accounted for"}
+                </p>
+                <h1>
+                  {page === "session"
+                    ? "Study session"
+                    : page === "memories"
+                      ? "Saved memories"
+                      : "Activity log"}
+                </h1>
+              </div>
+              <span className="title-icon">
+                {page === "session" ? (
+                  <IconAdjustmentsHorizontal />
+                ) : page === "memories" ? (
+                  <IconBookmark />
+                ) : (
+                  <IconActivity />
+                )}
+              </span>
             </div>
-            <span className="title-icon">
-              {page === "session" ? (
-                <IconAdjustmentsHorizontal />
-              ) : page === "memories" ? (
-                <IconBookmark />
-              ) : (
-                <IconActivity />
-              )}
-            </span>
-          </div>
+          )}
           {error && (
             <div role="alert" className="error">
               {error}
@@ -389,6 +398,10 @@ function App() {
                       )}
                     </>
                   </section>
+                  <PromptCard
+                    key={config.scenarioId}
+                    prompt={SCENARIOS[config.scenarioId].prompt}
+                  />
                   <div className="start-row">
                     <p>
                       Open ChatGPT, Claude, or Gemini.
@@ -407,159 +420,228 @@ function App() {
                 </>
               ) : (
                 <>
-                  <section className="panel live-panel">
-                    <div className="section-heading">
-                      <span className={"live-orb " + (ended ? "done" : "")}>
-                        <IconFingerprint size={25} />
-                      </span>
-                      <div>
-                        <h2>{CONDITIONS[session.condition]}</h2>
-                        <p>
-                          {session.participantId} ·{" "}
-                          {SCENARIOS[session.scenarioId].name}
-                        </p>
-                      </div>
+                  <section
+                    className={"condition-view condition-" + session.condition}
+                    aria-label={CONDITIONS[session.condition]}
+                  >
+                    <div className="session-toolbar">
                       <span className="badge">
-                        {ended
-                          ? "Complete"
-                          : session.status === "ending"
-                            ? "Finishing"
-                            : "In progress"}
-                      </span>
-                    </div>
-                    <p>{descriptions[session.condition]}</p>
-                    <div className="capture-status" role="status">
-                      <span
-                        className={
-                          "status-dot " +
-                          (s.runtime.phase === "error" ? "bad" : "")
-                        }
-                      />
-                      {s.runtime.message}
-                    </div>
-                    <div className="metadata">
-                      <span>
                         {session.demo
-                          ? "Sample data"
-                          : session.conversationPlatform}
+                          ? "Practice session"
+                          : ended
+                            ? "Conversation ended"
+                            : "Live session"}
                       </span>
-                      <span>{session.processingProvider}</span>
-                      <span>Every {session.interval}s</span>
-                    </div>
-                    {!ended && (
-                      <div className="actions">
-                        {session.demo && (
-                          <Button
-                            variant="outlined"
-                            disabled={busy || session.status !== "running"}
-                            onClick={() => act({ type: "SAMPLE" })}
-                          >
-                            Load sample memories
-                          </Button>
-                        )}
+                      {!ended && (
                         <Button
-                          variant="filled"
+                          size="sm"
+                          variant="outlined"
                           disabled={busy || session.status !== "running"}
                           onClick={() => act({ type: "END_REQUEST" })}
                         >
-                          End Conversation
-                        </Button>
-                      </div>
-                    )}
-                  </section>
-                  {!ended && (
-                    <section className="prompt">
-                      <span className="eyebrow">Conversation prompt</span>
-                      <p>{SCENARIOS[session.scenarioId].prompt}</p>
-                    </section>
-                  )}
-                  {reviews.length > 0 ? (
-                    <section className="review-section">
-                      <div className="review-heading">
-                        <div>
-                          <h2>
-                            {session.condition === "summary"
-                              ? "Your conversation, in memories"
-                              : "A memory to review"}
-                          </h2>
-                          <p>
-                            {session.condition === "summary"
-                              ? "Choose what you want to keep."
-                              : `${queue.length} awaiting your decision`}
-                          </p>
-                        </div>
-                        {session.condition === "summary" && (
-                          <Button
-                            size="sm"
-                            variant="filled"
-                            disabled={busy || !selected.length}
-                            onClick={async () => {
-                              for (const id of selected)
-                                if (
-                                  !(await act({
-                                    type: "DECIDE",
-                                    id,
-                                    decision: "save",
-                                  }))
-                                )
-                                  break;
-                            }}
-                          >
-                            Save Selected ({selected.length})
-                          </Button>
-                        )}
-                      </div>
-                      {reviews.map((c) => (
-                        <MemoryCard
-                          key={c.candidateId}
-                          c={c}
-                          pending
-                          busy={busy}
-                          act={act}
-                          selected={
-                            session.condition === "summary"
-                              ? selected.includes(c.candidateId)
-                              : undefined
-                          }
-                          toggle={() =>
-                            setSelected(
-                              selected.includes(c.candidateId)
-                                ? selected.filter((x) => x !== c.candidateId)
-                                : [...selected, c.candidateId],
-                            )
-                          }
-                        />
-                      ))}
-                    </section>
-                  ) : (
-                    <div className="empty compact">
-                      <IconStack2 size={28} />
-                      <h3>
-                        {ended
-                          ? "All caught up"
-                          : session.condition === "summary"
-                            ? "Room to keep talking"
-                            : "Keep the conversation going"}
-                      </h3>
-                      <p>
-                        {ended
-                          ? `${memories.length} memories saved. You can edit them anytime.`
-                          : session.condition === "summary"
-                            ? "Your memory review will appear when you end the conversation."
-                            : "Memories will appear here as your conversation unfolds."}
-                      </p>
-                      {ended && (
-                        <Button
-                          variant="outlined"
-                          onClick={() => setPage("memories")}
-                        >
-                          View saved memories
+                          {session.status === "ending"
+                            ? "Finishing…"
+                            : "End Conversation"}
                         </Button>
                       )}
                     </div>
+                    <div className="condition-heading">
+                      <p className="eyebrow">{CONDITIONS[session.condition]}</p>
+                      <h1>
+                        {session.condition === "automatic"
+                          ? "Saved automatically"
+                          : session.condition === "manual"
+                            ? "You decide what stays"
+                            : ended
+                              ? "Review your memories"
+                              : "Keep the conversation going"}
+                      </h1>
+                      <p>
+                        {session.condition === "automatic"
+                          ? "Memories appear here as they’re saved. Edit or remove any of them."
+                          : session.condition === "manual"
+                            ? "Save, edit, or skip each memory as it comes up."
+                            : ended
+                              ? "Review everything together. Edit individual memories, then save the ones you choose."
+                              : "When you’re done talking, end the conversation to review your memories together."}
+                      </p>
+                    </div>
+                    {session.condition === "automatic" ? (
+                      <section
+                        className="automatic-feed"
+                        aria-label="Automatically saved memories"
+                      >
+                        <div className="feed-heading">
+                          <span>
+                            {memories.length} saved{" "}
+                            {memories.length === 1 ? "memory" : "memories"}
+                          </span>
+                          <span className="badge">
+                            {ended ? "Complete" : "Saving as you talk"}
+                          </span>
+                        </div>
+                        {memories.length ? (
+                          [...memories]
+                            .reverse()
+                            .map((c) => (
+                              <MemoryCard
+                                key={c.candidateId}
+                                c={c}
+                                act={act}
+                                busy={busy}
+                              />
+                            ))
+                        ) : (
+                          <div className="condition-empty">
+                            <IconBookmark size={32} />
+                            <h2>
+                              {ended
+                                ? "No memories saved"
+                                : "Your first memory will appear here"}
+                            </h2>
+                            <p>
+                              {ended
+                                ? "No memories were saved during this conversation."
+                                : "Keep chatting. There’s nothing you need to approve."}
+                            </p>
+                          </div>
+                        )}
+                      </section>
+                    ) : reviews.length > 0 ? (
+                      <section
+                        className="review-section"
+                        aria-label={
+                          session.condition === "summary"
+                            ? "Bulk memory review"
+                            : "Current memory decision"
+                        }
+                      >
+                        <div className="review-heading">
+                          <p>
+                            {session.condition === "summary"
+                              ? `${queue.length} memories to review`
+                              : queue.length > 1
+                                ? `Reviewing 1 of ${queue.length} pending memories`
+                                : "One memory to review"}
+                          </p>
+                          {session.condition === "summary" && (
+                            <Button
+                              size="sm"
+                              variant="filled"
+                              disabled={busy || !selected.length}
+                              onClick={async () => {
+                                for (const id of selected)
+                                  if (
+                                    !(await act({
+                                      type: "DECIDE",
+                                      id,
+                                      decision: "save",
+                                    }))
+                                  )
+                                    break;
+                              }}
+                            >
+                              Save Selected ({selected.length})
+                            </Button>
+                          )}
+                        </div>
+                        {reviews.map((c) => (
+                          <MemoryCard
+                            key={c.candidateId}
+                            c={c}
+                            pending
+                            busy={busy}
+                            act={act}
+                            selected={
+                              session.condition === "summary"
+                                ? selected.includes(c.candidateId)
+                                : undefined
+                            }
+                            toggle={() =>
+                              setSelected(
+                                selected.includes(c.candidateId)
+                                  ? selected.filter((x) => x !== c.candidateId)
+                                  : [...selected, c.candidateId],
+                              )
+                            }
+                          />
+                        ))}
+                      </section>
+                    ) : (
+                      <div className="condition-empty">
+                        <IconStack2 size={32} />
+                        <h2>
+                          {ended
+                            ? "All caught up"
+                            : session.condition === "summary"
+                              ? "Review at the end"
+                              : "Ready for the next memory"}
+                        </h2>
+                        <p>
+                          {ended
+                            ? `${memories.length} memories saved. You can edit them anytime.`
+                            : session.condition === "summary"
+                              ? "Your proposed memories stay out of the way until you end the conversation."
+                              : "Keep chatting. A proposed memory will appear here for your decision."}
+                        </p>
+                      </div>
+                    )}
+                  </section>
+                  <div
+                    className={
+                      "session-status " +
+                      (s.runtime.phase === "error" ? "has-error" : "")
+                    }
+                    role="status"
+                  >
+                    <span
+                      className={
+                        "status-dot " +
+                        (s.runtime.phase === "error" ? "bad" : "")
+                      }
+                    />
+                    {s.runtime.message}
+                  </div>
+                  {!ended && (
+                    <PromptCard
+                      key={session.scenarioId}
+                      prompt={SCENARIOS[session.scenarioId].prompt}
+                      compact
+                    />
                   )}
+                  {session.demo && !ended && (
+                    <div className="practice-actions">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy || session.status !== "running"}
+                        onClick={() => act({ type: "SAMPLE" })}
+                      >
+                        Load sample memories
+                      </Button>
+                    </div>
+                  )}
+                  <details className="session-info">
+                    <summary>Session details</summary>
+                    <p>
+                      {session.participantId} ·{" "}
+                      {SCENARIOS[session.scenarioId].name}
+                    </p>
+                    <p>
+                      {session.demo
+                        ? "Sample data"
+                        : session.conversationPlatform}{" "}
+                      · {session.processingProvider} · Every {session.interval}s
+                    </p>
+                  </details>
                   {ended && (
                     <div className="end-actions">
+                      <Button
+                        variant="outlined"
+                        onClick={() => setPage("memories")}
+                      >
+                        View saved memories
+                      </Button>
                       <Button
                         suffix={IconDownload}
                         variant="filled"
@@ -875,10 +957,68 @@ function MemoryCard({
     </article>
   );
 }
-function Toasts({ s }) {
-  const [visible, setVisible] = useState([]);
+function PromptCard({ prompt, compact = false }) {
+  const [copied, setCopied] = useState(false),
+    [copyError, setCopyError] = useState("");
   useEffect(() => {
-    const unseen = s.notifications.filter(
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopyError("");
+      setCopied(true);
+    } catch {
+      setCopyError(
+        "Could not copy. Select the prompt text and copy it manually.",
+      );
+    }
+  };
+  return (
+    <section
+      className={"prompt-card " + (compact ? "compact-prompt" : "")}
+      aria-label="Conversation prompt"
+    >
+      <div className="prompt-controls">
+        <span>Conversation prompt</span>
+        <Button
+          size="sm"
+          variant="outlined"
+          prefix={copied ? IconCheck : IconCopy}
+          onClick={copy}
+        >
+          {copied ? "Copied!" : "Copy prompt"}
+        </Button>
+      </div>
+      {compact ? (
+        <details>
+          <summary>Show prompt</summary>
+          <p>{prompt}</p>
+        </details>
+      ) : (
+        <p>{prompt}</p>
+      )}
+      {copyError && (
+        <p role="alert" className="copy-error">
+          {copyError}
+        </p>
+      )}
+      <span className="sr-only" role="status">
+        {copied ? "Prompt copied to clipboard" : ""}
+      </span>
+    </section>
+  );
+}
+function Toasts({ s }) {
+  const [active, setActive] = useState(null);
+  useEffect(() => {
+    setActive(null);
+  }, [s.session?.sessionId]);
+  useEffect(() => {
+    if (active || !s.session) return;
+    const next = s.notifications.find(
       (n) =>
         !s.events.some(
           (e) =>
@@ -886,34 +1026,30 @@ function Toasts({ s }) {
             e.candidateId === n.candidateId,
         ),
     );
-    if (!unseen.length) return;
-    setVisible((v) => [
-      ...v,
-      ...unseen.filter((n) => !v.some((x) => x.id === n.id)),
-    ]);
-    for (const n of unseen) {
-      send({
-        type: "SHOWN",
-        event: "notification_shown",
-        id: n.candidateId,
-      }).catch(() => {});
-      setTimeout(() => setVisible((v) => v.filter((x) => x.id !== n.id)), 6000);
-    }
-  }, [s.notifications.length, s.session?.sessionId]);
+    if (!next) return;
+    setActive(next);
+    send({
+      type: "SHOWN",
+      event: "notification_shown",
+      id: next.candidateId,
+    }).catch(() => {});
+  }, [active, s.notifications, s.events, s.session?.sessionId]);
   useEffect(() => {
-    if (!s.session) setVisible([]);
-  }, [s.session?.sessionId]);
+    if (!active) return;
+    const timer = setTimeout(() => setActive(null), 4000);
+    return () => clearTimeout(timer);
+  }, [active?.id]);
   return (
     <div className="toasts" role="status" aria-live="polite">
-      {visible.map((n) => (
-        <div key={n.id} className="toast">
+      {active && (
+        <div key={active.id} className="toast">
           <IconCircleCheck size={22} />
           <div>
             <strong>Memory saved</strong>
-            <p>{n.text}</p>
+            <p>{active.text}</p>
           </div>
         </div>
-      ))}
+      )}
     </div>
   );
 }
