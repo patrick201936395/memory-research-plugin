@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Memory Study · INFO 290T",
+  "version": "0.1.0",
+  "minimum_chrome_version": "123",
+  "description": "Compare automatic, real-time, and summary memory controls in a local research session.",
+  "permissions": ["storage", "tabs", "sidePanel", "scripting", "activeTab"],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://claude.ai/*",
+    "https://gemini.google.com/*",
+    "http://127.0.0.1:4318/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "extension/background.js",
+    "type": "module"
+  },
+  "action": { "default_title": "Open Memory Study" },
+  "side_panel": { "default_path": "index.html" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": ["extension/heartbeat.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' http://127.0.0.1:4318; font-src 'self'; style-src 'self' 'unsafe-inline'"
+  }
+}
