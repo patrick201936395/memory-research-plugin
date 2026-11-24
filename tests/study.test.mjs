@@ -1,0 +1,37 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {apply,emptyState,SAMPLE,saved,pending,validateCandidates,platformFor,exportSession} from '../shared/study.js';
+const start=condition=>apply(emptyState(),{type:'START',config:{participantId:'P001',condition,scenarioId:'travel',processingProvider:'codex',interval:8}});
+for(const condition of ['automatic','manual','summary'])test(`${condition}: full session, edit, reject/delete, export and reset`,()=>{
+ let s=start(condition);s=apply(s,{type:'INGEST',data:{candidates:SAMPLE}});
+ assert.equal(s.candidates.length,3);assert.equal(saved(s).length,condition==='automatic'?3:0);
+ s=apply(s,{type:'INGEST',data:{candidates:SAMPLE}});assert.equal(s.candidates.length,3);
+ s=apply(s,{type:'END'});assert.equal(s.session.status,'ended');
+ if(condition==='summary')assert.ok(s.events.some(e=>e.eventType==='summary_opened'));
+ s=apply(s,{type:'DECIDE',id:s.candidates[0].candidateId,decision:'edit',text:'You prefer vegan restaurants.'});
+ assert.equal(s.candidates[0].status,'edited-and-saved');assert.equal(s.candidates[0].originalMemoryText,SAMPLE[0].memory);
+ s=apply(s,{type:'DECIDE',id:s.candidates[1].candidateId,decision:condition==='automatic'?'delete':'reject'});
+ if(condition!=='automatic')s=apply(s,{type:'DECIDE',id:s.candidates[2].candidateId,decision:'save'});
+ assert.equal(saved(s).length,2);assert.equal(pending(s).length,0);
+ s=apply(s,{type:'DECIDE',id:s.candidates[0].candidateId,decision:'delete'});assert.equal(saved(s).length,1);
+ s=apply(s,{type:'EXPORT'});assert.equal(exportSession(s).events.at(-1).eventType,'export_created');
+ assert.deepEqual(apply(s,{type:'RESET'}),emptyState());
+});
+test('response validation fails closed for invalid and oversized candidates',()=>{
+ for(const data of [null,{}, {candidates:[{memory:'hi'}]}, {candidates:[{...SAMPLE[0],confidence:2}]},{candidates:Array(31).fill(SAMPLE[0])}])assert.throws(()=>validateCandidates(data));
+ assert.equal(validateCandidates({candidates:[]}).length,0);
+});
+test('platform allowlist rejects lookalikes and non-https',()=>{
+ for(const url of ['https://chatgpt.com/c/123','https://claude.ai/chat/123','https://gemini.google.com/app/123'])assert.ok(platformFor(url));
+ for(const url of ['https://chatgpt.com.attacker.test','http://chatgpt.com','chrome://extensions','https://other.test'])assert.equal(platformFor(url),null);
+});
+test('late results cannot reopen ended sessions; rejected memories stay deduplicated',()=>{
+ let s=apply(start('manual'),{type:'INGEST',data:{candidates:SAMPLE}});
+ s=apply(s,{type:'DECIDE',id:s.candidates[0].candidateId,decision:'reject'});
+ s=apply(s,{type:'INGEST',data:{candidates:SAMPLE}});assert.equal(s.candidates.length,3);
+ s=apply(s,{type:'END'});s=apply(s,{type:'INGEST',data:{candidates:[{...SAMPLE[0],memory:'new'}]}});assert.equal(s.candidates.length,3);
+});
+test('duplicate presentation acknowledgments are logged once',()=>{
+ let s=apply(start('manual'),{type:'INGEST',data:{candidates:SAMPLE}});const action={type:'SHOWN',event:'review_shown',id:s.candidates[0].candidateId};
+ s=apply(apply(s,action),action);assert.equal(s.events.filter(e=>e.eventType==='review_shown').length,1);
+});
