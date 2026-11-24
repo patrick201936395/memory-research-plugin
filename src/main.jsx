@@ -93,7 +93,7 @@ function App() {
   const page = participantMode ? "session" : requestedPage;
   const reviews =
     session?.condition === "manual"
-      ? queue
+      ? s.candidates
       : session?.condition === "summary" && ended
         ? queue
         : [];
@@ -108,6 +108,7 @@ function App() {
     if (page === "session")
       for (const c of reviews)
         if (
+          c.status === "pending" &&
           !s.events.some(
             (e) =>
               e.eventType === "review_shown" && e.candidateId === c.candidateId,
@@ -573,16 +574,23 @@ function App() {
                         aria-label={
                           session.condition === "summary"
                             ? "Bulk memory review"
-                            : "Pending memory decisions"
+                            : "Memory review history"
                         }
                       >
                         <div className="review-heading">
                           <p>
                             {session.condition === "summary"
                               ? `${queue.length} memories to review`
-                              : queue.length > 1
-                                ? `${queue.length} memories awaiting a decision`
-                                : "1 memory awaiting a decision"}
+                              : queue.length === 0
+                                ? "All memories reviewed"
+                                : `${queue.length} ${queue.length === 1 ? "memory" : "memories"} awaiting a decision`}
+                            {session.condition === "manual" &&
+                              reviews.length > queue.length && (
+                                <span className="reviewed-count">
+                                  {" "}
+                                  · {reviews.length - queue.length} reviewed
+                                </span>
+                              )}
                           </p>
                           {session.condition === "summary" && (
                             <Button
@@ -609,7 +617,11 @@ function App() {
                           <MemoryCard
                             key={c.candidateId}
                             c={c}
-                            pending
+                            pending={c.status === "pending"}
+                            reviewed={
+                              session.condition === "manual" &&
+                              c.status !== "pending"
+                            }
                             sequence={
                               session.condition === "manual"
                                 ? s.candidates.findIndex(
@@ -887,6 +899,7 @@ function App() {
 function MemoryCard({
   c,
   pending: review = false,
+  reviewed = false,
   act,
   busy,
   selected,
@@ -896,7 +909,10 @@ function MemoryCard({
   const [editing, setEditing] = useState(false),
     [text, setText] = useState(c.memoryText);
   return (
-    <article className="memory-card">
+    <article
+      className={"memory-card" + (reviewed ? " reviewed-memory" : "")}
+      data-status={c.status}
+    >
       <div className="memory-top">
         {sequence !== undefined && (
           <span className="memory-sequence">Memory {sequence}</span>
@@ -914,7 +930,7 @@ function MemoryCard({
           </label>
         )}
       </div>
-      {editing ? (
+      {editing && !reviewed ? (
         <label className="editor-label">
           Memory text
           <textarea
@@ -928,93 +944,107 @@ function MemoryCard({
         <h3>{c.memoryText}</h3>
       )}
       <blockquote>{c.sourceText || "No source text returned"}</blockquote>
-      <div className="actions">
-        {editing ? (
-          <>
-            <Button
-              size="sm"
-              variant="filled"
-              disabled={busy || !text.trim()}
-              onClick={async () => {
-                if (
-                  await act({
-                    type: "DECIDE",
-                    id: c.candidateId,
-                    decision: "edit",
-                    text,
-                  })
-                )
+      {reviewed ? (
+        <div className="decision-status" data-status={c.status}>
+          {c.status === "saved" || c.status === "edited-and-saved" ? (
+            <>
+              <IconCheck size={15} />
+              <span>Saved</span>
+            </>
+          ) : (
+            <span>{c.status === "deleted" ? "Deleted" : "Rejected"}</span>
+          )}
+          {c.decisionAt && <time>{stamp(c.decisionAt)}</time>}
+        </div>
+      ) : (
+        <div className="actions">
+          {editing ? (
+            <>
+              <Button
+                size="sm"
+                variant="filled"
+                disabled={busy || !text.trim()}
+                onClick={async () => {
+                  if (
+                    await act({
+                      type: "DECIDE",
+                      id: c.candidateId,
+                      decision: "edit",
+                      text,
+                    })
+                  )
+                    setEditing(false);
+                }}
+              >
+                Save changes
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
                   setEditing(false);
-              }}
-            >
-              Save changes
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setEditing(false);
-                setText(c.memoryText);
-              }}
-            >
-              Cancel
-            </Button>
-          </>
-        ) : review ? (
-          <>
-            <Button
-              suffix={IconCheck}
-              size="sm"
-              variant="filled"
-              disabled={busy}
-              onClick={() =>
-                act({ type: "DECIDE", id: c.candidateId, decision: "save" })
-              }
-            >
-              Save
-            </Button>
-            <Button
-              size="sm"
-              variant="outlined"
-              onClick={() => setEditing(true)}
-            >
-              Edit and Save
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
-                act({ type: "DECIDE", id: c.candidateId, decision: "reject" })
-              }
-            >
-              Don’t Save
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              prefix={IconPencil}
-              size="sm"
-              variant="ghost"
-              onClick={() => setEditing(true)}
-            >
-              Edit
-            </Button>
-            <Button
-              prefix={IconTrash}
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
-                act({ type: "DECIDE", id: c.candidateId, decision: "delete" })
-              }
-            >
-              Delete
-            </Button>
-          </>
-        )}
-      </div>
+                  setText(c.memoryText);
+                }}
+              >
+                Cancel
+              </Button>
+            </>
+          ) : review ? (
+            <>
+              <Button
+                suffix={IconCheck}
+                size="sm"
+                variant="filled"
+                disabled={busy}
+                onClick={() =>
+                  act({ type: "DECIDE", id: c.candidateId, decision: "save" })
+                }
+              >
+                Save
+              </Button>
+              <Button
+                size="sm"
+                variant="outlined"
+                onClick={() => setEditing(true)}
+              >
+                Edit and Save
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={() =>
+                  act({ type: "DECIDE", id: c.candidateId, decision: "reject" })
+                }
+              >
+                Don’t Save
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                prefix={IconPencil}
+                size="sm"
+                variant="ghost"
+                onClick={() => setEditing(true)}
+              >
+                Edit
+              </Button>
+              <Button
+                prefix={IconTrash}
+                size="sm"
+                variant="ghost"
+                disabled={busy}
+                onClick={() =>
+                  act({ type: "DECIDE", id: c.candidateId, decision: "delete" })
+                }
+              >
+                Delete
+              </Button>
+            </>
+          )}
+        </div>
+      )}
     </article>
   );
 }
