@@ -27,7 +27,7 @@ Both adapters use the same versioned extraction instructions across conditions. 
 
 ### Practice without an account
 
-Run `npm run dev` and open the printed localhost address, or choose **Practice with sample memories** inside the extension. Start a session and click **Load sample memories**. Practice mode is clearly labeled and marks exports with `session.demo: true`; it performs no capture or model calls. It supports every study decision, edit/delete, JSON/CSV export, and reset.
+Choose **Practice with sample memories** inside the extension. Start a session and click **Load sample memories**. Practice mode is clearly labeled and marks exports with `session.demo: true`; it performs no capture or model calls. It supports every study decision, edit/delete, JSON/CSV export, and reset.
 
 ## What is included
 
@@ -61,7 +61,7 @@ Browser tests use synthetic conversation pages at the supported hostnames and a 
 
 ## Structure
 
-- `src/`: Photon React side panel; browser development mode uses an isolated practice store.
+- `src/`: Photon React side panel, connected exclusively to the extension runtime.
 - `shared/study.js`: candidate state machine, validation, event logging, and exports.
 - `shared/capture.js`: image signature/comparison and temporary-failure retry.
 - `extension/`: Manifest V3 worker and visible-tab heartbeat.

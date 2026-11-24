@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 for (const condition of [
   "Automatic Save",
   "Real-time Manual Save",
@@ -7,7 +7,7 @@ for (const condition of [
   test(`${condition}: participant decisions persist and export`, async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.getByLabel("Practice with sample memories").check();
     await page.getByLabel("Participant ID").fill("P001");
     await page.getByRole("radio", { name: condition, exact: false }).check();
     await page.getByRole("button", { name: "Start Session" }).click();
@@ -37,6 +37,7 @@ for (const condition of [
       await expect(page.locator(".memory-card")).toHaveCount(3);
       await page.getByRole("checkbox").first().uncheck();
       await page.getByRole("button", { name: "Save Selected (2)" }).click();
+      await expect(page.locator(".memory-card")).toHaveCount(1);
       await page
         .getByRole("button", { name: "Don’t Save", exact: true })
         .click();
@@ -86,7 +87,7 @@ test("narrow side panel and desktop render without overflow or runtime errors", 
 }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.reload();
   await page.screenshot({
     path: "test-results/study-desktop.png",
     fullPage: true,

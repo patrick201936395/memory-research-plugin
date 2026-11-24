@@ -25,7 +25,7 @@ import {
   exportSession,
   eventsCsv,
 } from "../shared/study.js";
-import { read, send, subscribe, isExtension } from "./bridge.js";
+import { read, send, subscribe } from "./bridge.js";
 import "./style.css";
 const descriptions = {
   automatic:
@@ -53,7 +53,7 @@ function App() {
     scenarioId: "travel",
     processingProvider: "codex",
     interval: 8,
-    demo: !isExtension,
+    demo: false,
   });
   useEffect(() => {
     read()
@@ -173,18 +173,6 @@ function App() {
           </span>
         </header>
         <main>
-          {!isExtension && (
-            <div className="notice">
-              <IconCircleCheck size={18} />
-              <div>
-                <strong>Practice workspace</strong>
-                <p>
-                  Try the complete study flow with sample memories. Live
-                  conversation capture runs in the Chrome extension.
-                </p>
-              </div>
-            </div>
-          )}
           <div className="page-title">
             <div>
               <p className="eyebrow">
@@ -343,45 +331,43 @@ function App() {
                         }
                       />
                     </div>
-                    {isExtension && (
-                      <>
-                        <label className="check-row">
-                          <input
-                            type="checkbox"
-                            checked={config.demo}
-                            onChange={(e) =>
-                              setConfig({ ...config, demo: e.target.checked })
-                            }
-                          />
-                          Practice with sample memories
-                        </label>
-                        {!config.demo && (
-                          <div className="connection">
-                            <span>Local companion · 127.0.0.1:4318</span>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={async () => {
-                                try {
-                                  const r = await chrome.runtime.sendMessage({
-                                    type: "HEALTH",
-                                  });
-                                  setConnection(
-                                    r.error ||
-                                      `Connected · ${r.providerInfo || "ready"}`,
-                                  );
-                                } catch (e) {
-                                  setConnection(e.message);
-                                }
-                              }}
-                            >
-                              Check connection
-                            </Button>
-                            {connection && <p role="status">{connection}</p>}
-                          </div>
-                        )}
-                      </>
-                    )}
+                    <>
+                      <label className="check-row">
+                        <input
+                          type="checkbox"
+                          checked={config.demo}
+                          onChange={(e) =>
+                            setConfig({ ...config, demo: e.target.checked })
+                          }
+                        />
+                        Practice with sample memories
+                      </label>
+                      {!config.demo && (
+                        <div className="connection">
+                          <span>Local companion · 127.0.0.1:4318</span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={async () => {
+                              try {
+                                const r = await chrome.runtime.sendMessage({
+                                  type: "HEALTH",
+                                });
+                                setConnection(
+                                  r.error ||
+                                    `Connected · ${r.providerInfo || "ready"}`,
+                                );
+                              } catch (e) {
+                                setConnection(e.message);
+                              }
+                            }}
+                          >
+                            Check connection
+                          </Button>
+                          {connection && <p role="status">{connection}</p>}
+                        </div>
+                      )}
+                    </>
                   </section>
                   <div className="start-row">
                     <p>
