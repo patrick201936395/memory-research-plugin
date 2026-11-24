@@ -93,7 +93,7 @@ function App() {
   const page = participantMode ? "session" : requestedPage;
   const reviews =
     session?.condition === "manual"
-      ? queue.slice(0, 1)
+      ? queue
       : session?.condition === "summary" && ended
         ? queue
         : [];
@@ -520,7 +520,7 @@ function App() {
                         {session.condition === "automatic"
                           ? "Memories appear here as they’re saved. Edit or remove any of them."
                           : session.condition === "manual"
-                            ? "Save, edit, or skip each memory as it comes up."
+                            ? "Review memories as they arrive. New ones appear below."
                             : ended
                               ? "Review everything together. Edit individual memories, then save the ones you choose."
                               : "When you’re done talking, end the conversation to review your memories together."}
@@ -573,7 +573,7 @@ function App() {
                         aria-label={
                           session.condition === "summary"
                             ? "Bulk memory review"
-                            : "Current memory decision"
+                            : "Pending memory decisions"
                         }
                       >
                         <div className="review-heading">
@@ -581,8 +581,8 @@ function App() {
                             {session.condition === "summary"
                               ? `${queue.length} memories to review`
                               : queue.length > 1
-                                ? `Reviewing 1 of ${queue.length} pending memories`
-                                : "One memory to review"}
+                                ? `${queue.length} memories awaiting a decision`
+                                : "1 memory awaiting a decision"}
                           </p>
                           {session.condition === "summary" && (
                             <Button
@@ -610,6 +610,14 @@ function App() {
                             key={c.candidateId}
                             c={c}
                             pending
+                            sequence={
+                              session.condition === "manual"
+                                ? s.candidates.findIndex(
+                                    (item) =>
+                                      item.candidateId === c.candidateId,
+                                  ) + 1
+                                : undefined
+                            }
                             busy={busy}
                             act={act}
                             selected={
@@ -882,6 +890,7 @@ function MemoryCard({
   act,
   busy,
   selected,
+  sequence,
   toggle,
 }) {
   const [editing, setEditing] = useState(false),
@@ -889,6 +898,9 @@ function MemoryCard({
   return (
     <article className="memory-card">
       <div className="memory-top">
+        {sequence !== undefined && (
+          <span className="memory-sequence">Memory {sequence}</span>
+        )}
         <span className="category">{c.category}</span>
         <time>{stamp(c.createdAt)}</time>
         {selected !== undefined && (

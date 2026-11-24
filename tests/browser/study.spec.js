@@ -18,9 +18,10 @@ for (const condition of [
     if (condition === "Summary Save")
       await expect(page.locator(".memory-card")).toHaveCount(0);
     if (condition === "Real-time Manual Save") {
-      await expect(page.locator(".memory-card")).toHaveCount(1);
+      await expect(page.locator(".memory-card")).toHaveCount(3);
       await page
         .getByRole("button", { name: "Edit and Save", exact: true })
+        .first()
         .click();
       await page
         .getByLabel("Memory text")
@@ -28,6 +29,7 @@ for (const condition of [
       await page.getByRole("button", { name: "Save changes" }).click();
       await page
         .getByRole("button", { name: "Don’t Save", exact: true })
+        .first()
         .click();
       await page.getByRole("button", { name: "Save", exact: true }).click();
     }
@@ -39,6 +41,7 @@ for (const condition of [
       await expect(page.locator(".memory-card")).toHaveCount(1);
       await page
         .getByRole("button", { name: "Don’t Save", exact: true })
+        .first()
         .click();
     }
     await page

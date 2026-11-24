@@ -20,21 +20,21 @@ for (const [condition, name] of [
       await expect(page.locator(".memory-card")).toHaveCount(0);
       await page.getByRole("button", { name: "End Conversation" }).click();
     }
-    await expect(page.locator(".memory-card")).toHaveCount(
-      condition === "manual" ? 1 : 3,
-    );
+    await expect(page.locator(".memory-card")).toHaveCount(3);
     await page.evaluate(() => window.scrollTo(0, 0));
     const card = await page.locator(".memory-card").first().boundingBox();
     expect(card.y).toBeLessThan(420);
     if (condition === "manual") {
       await expect(
-        page.getByRole("button", { name: "Save", exact: true }),
+        page.getByRole("button", { name: "Save", exact: true }).first(),
       ).toBeInViewport();
       await expect(
-        page.getByRole("button", { name: "Edit and Save", exact: true }),
+        page
+          .getByRole("button", { name: "Edit and Save", exact: true })
+          .first(),
       ).toBeInViewport();
       await expect(
-        page.getByRole("button", { name: "Don’t Save", exact: true }),
+        page.getByRole("button", { name: "Don’t Save", exact: true }).first(),
       ).toBeInViewport();
     }
     if (condition === "summary")
@@ -122,7 +122,10 @@ for (const [condition, name] of [
     if (condition === "manual") {
       await assertParticipant();
       for (let i = 0; i < 3; i++)
-        await page.getByRole("button", { name: "Save", exact: true }).click();
+        await page
+          .getByRole("button", { name: "Save", exact: true })
+          .first()
+          .click();
     }
     await expect(
       page.getByRole("heading", { name: "You’re all done" }),
@@ -147,3 +150,77 @@ for (const [condition, name] of [
     ).toBeVisible();
   });
 }
+
+test("real-time memories append below existing decisions and preserve an edit in progress", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.evaluate(() =>
+    chrome.runtime.sendMessage({
+      type: "START",
+      config: {
+        participantId: "STACK",
+        condition: "manual",
+        scenarioId: "travel",
+        processingProvider: "codex",
+        interval: 8,
+        demo: true,
+      },
+    }),
+  );
+  const add = async (memory) =>
+    page.evaluate(async (memory) => {
+      const { apply } = await import(chrome.runtime.getURL("shared/study.js"));
+      const { study } = await chrome.storage.local.get("study");
+      await chrome.storage.local.set({
+        study: apply(study, {
+          type: "INGEST",
+          data: {
+            candidates: [
+              {
+                memory,
+                source: "User statement",
+                category: "preference",
+                confidence: 0.95,
+              },
+            ],
+          },
+        }),
+      });
+    }, memory);
+  await add("First memory");
+  const cards = page.locator(".memory-card");
+  await expect(cards).toHaveCount(1);
+  await cards.first().getByRole("button", { name: "Edit and Save" }).click();
+  await page.getByLabel("Memory text").fill("Edited first memory");
+  await add("Second memory");
+  await expect(cards).toHaveCount(2);
+  await add("Third memory");
+  await expect(cards).toHaveCount(3);
+  await expect(page.locator(".memory-sequence")).toHaveText([
+    "Memory 1",
+    "Memory 2",
+    "Memory 3",
+  ]);
+  await expect(page.getByLabel("Memory text")).toHaveValue(
+    "Edited first memory",
+  );
+  await expect(cards.nth(1).getByRole("heading")).toHaveText("Second memory");
+  await expect(cards.nth(2).getByRole("heading")).toHaveText("Third memory");
+  await expect(page.getByText("3 memories awaiting a decision")).toBeVisible();
+  const boxes = await Promise.all(
+    [0, 1, 2].map((i) => cards.nth(i).boundingBox()),
+  );
+  expect(boxes[1].y).toBeGreaterThan(boxes[0].y + boxes[0].height);
+  expect(boxes[2].y).toBeGreaterThan(boxes[1].y + boxes[1].height);
+  await cards.nth(2).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(cards).toHaveCount(2);
+  await expect(page.getByLabel("Memory text")).toHaveValue(
+    "Edited first memory",
+  );
+  await cards.first().getByRole("button", { name: "Save changes" }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first().getByRole("heading")).toHaveText("Second memory");
+  await cards.first().getByRole("button", { name: "Don’t Save" }).click();
+  await expect(cards).toHaveCount(0);
+});
