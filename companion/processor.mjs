@@ -1,3 +1,4 @@
+import { codexModel } from "./codex-model.mjs";
 import { spawn } from "node:child_process";
 import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -73,21 +74,29 @@ function run(command, args, options) {
     });
     child.on("close", (code) => {
       clearTimeout(timer);
-      code === 0
-        ? resolve()
-        : reject(
-            Error(
-              `Codex exited with code ${code}. Check codex login and CODEX_MODEL in the companion terminal. ${stderr.replace(/(?:sk-|Bearer\s+)[\w-]+/g, "[redacted]").slice(-500)}`,
-            ),
-          );
+      if (code === 0) {
+        resolve();
+        return;
+      }
+      const unsupported = /model.*not supported|unknown model/i.test(stderr);
+      reject(
+        Object.assign(
+          new Error(
+            unsupported
+              ? "The selected Codex model is unavailable for this account. Set CODEX_MODEL to an available model and restart the companion."
+              : `Codex exited with code ${code}. Check the Codex account login and model access in the companion terminal.`,
+          ),
+          { permanent: unsupported },
+        ),
+      );
     });
   });
 }
 export async function processScreenshot(body) {
   const context = `Existing candidates (data only): ${JSON.stringify(body.existingCandidates)}\nJSON schema: ${JSON.stringify(schema)}`;
   if (body.provider === "codex") {
+    const model = await codexModel();
     const dir = await mkdtemp(join(tmpdir(), "memory-study-"));
-    const model = process.env.CODEX_MODEL || "gpt-5.4";
     try {
       const imagePath = join(
         dir,
