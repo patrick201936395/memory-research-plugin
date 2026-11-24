@@ -10,7 +10,7 @@ A working Manifest V3 Chrome research prototype for **INFO 290T Personal-Agent M
 4. Open a ChatGPT, Claude, or Gemini conversation. Click the extension's toolbar icon to open its **side panel**. Keep the panel open during the session so notifications and immediate reviews are visible.
 5. Enter the participant ID, select the condition and scenario, select the processor, check the connection, and click **Start Session**.
 6. Have a short conversation. The extension captures the original conversation tab every 8 seconds by default (configurable from 5–15). It pauses while another tab or window is active.
-7. Click **End Conversation**. Any in-flight processing finishes before summary review opens. Decide on the proposed memories, edit or delete saved memories, then **Export session**.
+7. Click **End Conversation**. Any in-flight processing finishes before summary review opens. Decide on the proposed memories. The participant sees a completion screen; choose **Return to study controls** to edit or delete saved memories and **Export session**.
 8. **Reset session** before the next condition. Reset removes local session data, candidates, and logs. Previously downloaded files remain on disk.
 
 ### Processor setup

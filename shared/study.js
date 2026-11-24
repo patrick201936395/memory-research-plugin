@@ -276,6 +276,17 @@ export function apply(state, action) {
     c.decisionAt = now();
     return s;
   }
+  if (type === "RETURN_TO_CONTROLS") {
+    if (s.session.status !== "ended" || pending(s).length > 0)
+      throw new Error(
+        "Finish the conversation and memory review before returning to study controls.",
+      );
+    if (!s.session.studyControlsOpenedAt) {
+      s.session.studyControlsOpenedAt = now();
+      log(s, "study_controls_opened");
+    }
+    return s;
+  }
   if (type === "SHOWN") {
     if (
       !s.events.some(

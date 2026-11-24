@@ -264,7 +264,9 @@ async function handle(message, sender) {
       state: await dispatch({ type: "INGEST", data: { candidates: SAMPLE } }),
     };
   }
-  if (!["DECIDE", "SHOWN", "EXPORT"].includes(message.type))
+  if (
+    !["DECIDE", "SHOWN", "EXPORT", "RETURN_TO_CONTROLS"].includes(message.type)
+  )
     throw Error("Unknown control.");
   return { state: await dispatch(message) };
 }

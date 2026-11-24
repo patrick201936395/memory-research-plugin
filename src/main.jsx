@@ -86,8 +86,10 @@ function App() {
     queue = pending(s),
     memories = saved(s),
     ended = session?.status === "ended";
-  // Keep the end-of-conversation review in participant mode until all decisions are made.
-  const participantMode = !!session && (!ended || queue.length > 0);
+  const complete = ended && queue.length === 0;
+  // Completion stays participant-facing until the explicit, persisted handoff.
+  const participantMode =
+    !!session && (!complete || !session.studyControlsOpenedAt);
   const page = participantMode ? "session" : requestedPage;
   const reviews =
     session?.condition === "manual"
@@ -97,7 +99,7 @@ function App() {
         : [];
   useEffect(() => {
     if (page === "session") window.scrollTo({ top: 0 });
-  }, [session?.sessionId, ended, page]);
+  }, [session?.sessionId, ended, complete, page]);
   const [selected, setSelected] = useState([]);
   useEffect(() => {
     setSelected(queue.map((c) => c.candidateId));
@@ -153,6 +155,44 @@ function App() {
     return (
       <main className="session-loading" role="status">
         {error || "Loading your session…"}
+      </main>
+    );
+  if (complete && participantMode)
+    return (
+      <main className="completion-screen" aria-labelledby="completion-title">
+        <section className="completion-content">
+          <span className="completion-icon">
+            <IconCircleCheck size={34} />
+          </span>
+          <h1 id="completion-title">You’re all done</h1>
+          <p>
+            Your memory review is complete.
+            <br />
+            Thank you for taking part.
+          </p>
+          <span className="completion-count">
+            {memories.length === 0
+              ? "No memories saved"
+              : `${memories.length} ${memories.length === 1 ? "memory" : "memories"} saved`}
+          </span>
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          <div className="completion-handoff">
+            <Button
+              variant="outlined"
+              disabled={busy}
+              onClick={async () => {
+                if (await act({ type: "RETURN_TO_CONTROLS" }))
+                  setPage("session");
+              }}
+            >
+              Return to study controls
+            </Button>
+          </div>
+        </section>
       </main>
     );
   return (
@@ -791,7 +831,7 @@ function App() {
           )}
         </main>
       </div>
-      <Toasts s={s} />
+      {!complete && <Toasts s={s} />}
       {confirmReset && !participantMode && (
         <div className="modal-backdrop">
           <section

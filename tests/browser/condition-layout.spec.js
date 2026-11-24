@@ -76,7 +76,7 @@ for (const [condition, name] of [
   ["manual", "Real-time Manual Save"],
   ["summary", "Summary Save"],
 ]) {
-  test(`${condition}: participant view hides researcher controls until review is complete`, async ({
+  test(`${condition}: completion keeps researcher controls hidden until explicit return`, async ({
     page,
   }) => {
     await page.getByLabel("Participant ID").fill("PRIVATE-ID");
@@ -124,6 +124,21 @@ for (const [condition, name] of [
       for (let i = 0; i < 3; i++)
         await page.getByRole("button", { name: "Save", exact: true }).click();
     }
+    await expect(
+      page.getByRole("heading", { name: "You’re all done" }),
+    ).toBeVisible();
+    await expect(page.locator("nav")).toHaveCount(0);
+    await expect(page.getByRole("button")).toHaveCount(1);
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "You’re all done" }),
+    ).toBeVisible();
+    await expect(page.locator("nav")).toHaveCount(0);
+    await expect(page.getByRole("button")).toHaveCount(1);
+    await page
+      .getByRole("button", { name: "Return to study controls" })
+      .click();
+    await page.reload();
     await expect(
       page.getByRole("button", { name: "Activity log" }),
     ).toBeVisible();

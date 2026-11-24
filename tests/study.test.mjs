@@ -159,3 +159,41 @@ test("session setup identifies invalid fields and normalizes numeric input", () 
       [field],
     );
 });
+
+test("return to study controls requires completion and persists only on explicit handoff", () => {
+  let s = start("manual");
+  assert.throws(
+    () => apply(s, { type: "RETURN_TO_CONTROLS" }),
+    /Finish the conversation/,
+  );
+  s = apply(s, { type: "INGEST", data: { candidates: [SAMPLE[0]] } });
+  s = apply(s, { type: "END" });
+  assert.throws(
+    () => apply(s, { type: "RETURN_TO_CONTROLS" }),
+    /Finish the conversation/,
+  );
+  s = apply(s, {
+    type: "DECIDE",
+    id: s.candidates[0].candidateId,
+    decision: "reject",
+  });
+  assert.equal(s.session.studyControlsOpenedAt, undefined);
+  s = apply(s, { type: "RETURN_TO_CONTROLS" });
+  assert.ok(s.session.studyControlsOpenedAt);
+  s = apply(s, { type: "RETURN_TO_CONTROLS" });
+  assert.equal(
+    s.events.filter((e) => e.eventType === "study_controls_opened").length,
+    1,
+  );
+  const fresh = apply(apply(s, { type: "RESET" }), {
+    type: "START",
+    config: {
+      participantId: "P002",
+      condition: "automatic",
+      scenarioId: "travel",
+      processingProvider: "codex",
+      interval: 8,
+    },
+  });
+  assert.equal(fresh.session.studyControlsOpenedAt, undefined);
+});

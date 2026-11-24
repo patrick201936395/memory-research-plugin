@@ -41,6 +41,9 @@ for (const condition of [
         .getByRole("button", { name: "Don’t Save", exact: true })
         .click();
     }
+    await page
+      .getByRole("button", { name: "Return to study controls" })
+      .click();
     await page.getByRole("button", { name: "View saved memories" }).click();
     await expect(page.locator(".memory-card")).toHaveCount(
       condition === "Automatic Save" ? 3 : 2,

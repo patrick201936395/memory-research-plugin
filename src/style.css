@@ -1004,3 +1004,48 @@ textarea:focus-visible {
     padding-top: 18px;
   }
 }
+
+.completion-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 36px 24px;
+  text-align: center;
+}
+.completion-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 360px;
+}
+.completion-icon {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: #edf4ef;
+  color: #437c5b;
+  margin-bottom: 24px;
+}
+.completion-content h1 {
+  font-size: 30px;
+  letter-spacing: -0.8px;
+}
+.completion-content > p {
+  font-size: 14px;
+  color: #777;
+  margin-top: 14px;
+  line-height: 1.7;
+}
+.completion-count {
+  margin-top: 18px;
+  font-size: 12px;
+  color: #888;
+}
+.completion-handoff {
+  margin-top: 42px;
+  padding-top: 26px;
+  border-top: 1px solid #e4e4e4;
+  width: 100%;
+}
