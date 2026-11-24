@@ -782,3 +782,199 @@ textarea:focus-visible {
     bottom: 16px;
   }
 }
+
+/* The condition, rather than study setup, leads the participant's session. */
+.in-session > header {
+  display: none;
+}
+.in-session main {
+  padding-top: 24px;
+}
+.session-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+.condition-heading {
+  margin-bottom: 24px;
+}
+.condition-heading h1 {
+  font-size: 28px;
+  letter-spacing: -0.8px;
+}
+.condition-heading > p:last-child {
+  font-size: 13px;
+  color: #777;
+  margin-top: 10px;
+  max-width: 540px;
+}
+.feed-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #777;
+  margin-bottom: 14px;
+  gap: 10px;
+}
+.condition-view .review-heading {
+  margin: 0 0 16px;
+}
+.condition-view .review-heading > p {
+  font-size: 12px;
+  color: #777;
+}
+.condition-manual .memory-card {
+  padding: 26px;
+  border-color: #bcbcbc;
+}
+.condition-manual .memory-card h3 {
+  font-size: 24px;
+  line-height: 1.4;
+  letter-spacing: -0.5px;
+}
+.condition-manual .memory-card blockquote {
+  margin: 20px 0 24px;
+}
+.condition-manual .memory-card .actions {
+  gap: 10px;
+}
+.condition-empty {
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  padding: 32px 22px;
+  border: 1px dashed #d9d9d9;
+  border-radius: 12px;
+  background: #fff;
+}
+.condition-empty > svg {
+  color: #888;
+}
+.condition-empty h2 {
+  font-size: 17px;
+}
+.condition-empty p {
+  font-size: 13px;
+  color: #888;
+  max-width: 320px;
+}
+.session-status {
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  color: #888;
+  margin: 20px 0;
+  line-height: 1.6;
+}
+.session-status .status-dot {
+  flex-shrink: 0;
+}
+.session-status.has-error {
+  color: #923636;
+  background: #fff1f1;
+  border: 1px solid #e7c1c1;
+  padding: 12px;
+  border-radius: 8px;
+}
+.prompt-card {
+  padding: 18px 20px;
+  border: 1px solid #e2e2e2;
+  border-radius: 12px;
+  background: #fff;
+  margin: 16px 0;
+}
+.prompt-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.prompt-controls > span {
+  font-family: PolySans, Arial, sans-serif;
+  font-size: 13px;
+}
+.prompt-card p {
+  font-size: 13px;
+  color: #777;
+  line-height: 1.7;
+  user-select: text;
+}
+.prompt-card summary,
+.session-info summary {
+  font-size: 12px;
+  color: #777;
+  cursor: pointer;
+}
+.prompt-card details[open] p {
+  margin-top: 12px;
+}
+.compact-prompt {
+  background: transparent;
+  padding: 14px 16px;
+}
+.compact-prompt .prompt-controls {
+  margin-bottom: 6px;
+}
+.prompt-card .copy-error {
+  color: #923636;
+  margin-top: 10px;
+}
+.session-info {
+  border-top: 1px solid #e6e6e6;
+  padding-top: 16px;
+  margin-top: 20px;
+}
+.session-info p {
+  font-size: 12px;
+  color: #888;
+  margin-top: 8px;
+}
+.practice-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.in-session .end-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 620px) {
+  .in-session main {
+    padding-top: 18px;
+  }
+  .session-toolbar {
+    margin-bottom: 22px;
+  }
+  .condition-heading h1 {
+    font-size: 25px;
+  }
+  .condition-heading {
+    margin-bottom: 22px;
+  }
+  .condition-manual .memory-card {
+    padding: 20px;
+  }
+  .condition-manual .memory-card h3 {
+    font-size: 22px;
+  }
+  .condition-manual .memory-card .actions {
+    gap: 6px;
+  }
+  .condition-view .review-heading {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .condition-summary .review-heading > p {
+    max-width: 120px;
+  }
+  .prompt-card {
+    padding: 15px;
+  }
+}

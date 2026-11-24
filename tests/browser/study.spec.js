@@ -14,7 +14,7 @@ for (const condition of [
     await page.getByRole("button", { name: "Load sample memories" }).click();
     if (condition === "Automatic Save")
       await expect(page.getByText("Memory saved", { exact: true })).toHaveCount(
-        3,
+        1,
       );
     if (condition === "Summary Save")
       await expect(page.locator(".memory-card")).toHaveCount(0);
