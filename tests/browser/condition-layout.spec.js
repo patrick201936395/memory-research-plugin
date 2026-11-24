@@ -16,7 +16,6 @@ for (const [condition, name] of [
     await expect(
       page.getByRole("heading", { name: "Study session", exact: true }),
     ).toHaveCount(0);
-    await page.getByRole("button", { name: "Load sample memories" }).click();
     if (condition === "summary") {
       await expect(page.locator(".memory-card")).toHaveCount(0);
       await page.getByRole("button", { name: "End Conversation" }).click();
@@ -71,3 +70,65 @@ test("copy prompt works before and during a session using the chosen scenario", 
     SCENARIOS.learning.prompt,
   );
 });
+
+for (const [condition, name] of [
+  ["automatic", "Automatic Save"],
+  ["manual", "Real-time Manual Save"],
+  ["summary", "Summary Save"],
+]) {
+  test(`${condition}: participant view hides researcher controls until review is complete`, async ({
+    page,
+  }) => {
+    await page.getByLabel("Participant ID").fill("PRIVATE-ID");
+    await page.getByLabel("Practice with sample memories").check();
+    await page.getByRole("radio", { name, exact: false }).check();
+    await page.getByRole("button", { name: "Start Session" }).click();
+    const assertParticipant = async () => {
+      await expect(page.locator("nav")).toHaveCount(0);
+      await expect(page.locator(".rail")).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "Activity log" }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("button", {
+          name: /Reset|Export|Load sample|View saved/,
+        }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByText("Session details", { exact: true }),
+      ).toHaveCount(0);
+      await expect(page.getByText("Show prompt", { exact: true })).toHaveCount(
+        0,
+      );
+      await expect(page.getByText("PRIVATE-ID", { exact: false })).toHaveCount(
+        0,
+      );
+      await expect(
+        page.getByRole("button", { name: "Copy prompt" }),
+      ).toBeVisible();
+    };
+    await assertParticipant();
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "End Conversation" }),
+    ).toBeVisible();
+    await assertParticipant();
+    await page.getByRole("button", { name: "End Conversation" }).click();
+    if (condition === "summary") {
+      await expect(page.locator(".memory-card")).toHaveCount(3);
+      await assertParticipant();
+      await page.getByRole("button", { name: "Save Selected (3)" }).click();
+    }
+    if (condition === "manual") {
+      await assertParticipant();
+      for (let i = 0; i < 3; i++)
+        await page.getByRole("button", { name: "Save", exact: true }).click();
+    }
+    await expect(
+      page.getByRole("button", { name: "Activity log" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Reset session", exact: true }),
+    ).toBeVisible();
+  });
+}

@@ -11,7 +11,6 @@ for (const condition of [
     await page.getByLabel("Participant ID").fill("P001");
     await page.getByRole("radio", { name: condition, exact: false }).check();
     await page.getByRole("button", { name: "Start Session" }).click();
-    await page.getByRole("button", { name: "Load sample memories" }).click();
     if (condition === "Automatic Save")
       await expect(page.getByText("Memory saved", { exact: true })).toHaveCount(
         1,

@@ -27,7 +27,7 @@ Both adapters use the same versioned extraction instructions across conditions. 
 
 ### Practice without an account
 
-Choose **Practice with sample memories** inside the extension. Start a session and click **Load sample memories**. Practice mode is clearly labeled and marks exports with `session.demo: true`; it performs no capture or model calls. It supports every study decision, edit/delete, JSON/CSV export, and reset.
+Choose **Practice with sample memories** inside the extension. Start a session to load sample memories automatically. Practice mode is clearly labeled and marks exports with `session.demo: true`; it performs no capture or model calls. It supports every study decision, edit/delete, JSON/CSV export, and reset.
 
 ## What is included
 
