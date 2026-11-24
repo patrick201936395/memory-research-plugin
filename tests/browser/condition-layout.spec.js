@@ -214,13 +214,57 @@ test("real-time memories append below existing decisions and preserve an edit in
   expect(boxes[1].y).toBeGreaterThan(boxes[0].y + boxes[0].height);
   expect(boxes[2].y).toBeGreaterThan(boxes[1].y + boxes[1].height);
   await cards.nth(2).getByRole("button", { name: "Save", exact: true }).click();
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(2).locator(".decision-status")).toContainText("Saved");
+  await expect(cards.nth(2).getByRole("button")).toHaveCount(0);
   await expect(page.getByLabel("Memory text")).toHaveValue(
     "Edited first memory",
   );
   await cards.first().getByRole("button", { name: "Save changes" }).click();
-  await expect(cards).toHaveCount(1);
-  await expect(cards.first().getByRole("heading")).toHaveText("Second memory");
-  await cards.first().getByRole("button", { name: "Don’t Save" }).click();
-  await expect(cards).toHaveCount(0);
+  await expect(cards.first().locator(".decision-status")).toContainText(
+    "Saved",
+  );
+  await expect(cards.first().getByRole("heading")).toHaveText(
+    "Edited first memory",
+  );
+  await cards.nth(1).getByRole("button", { name: "Don’t Save" }).click();
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(1).locator(".decision-status")).toContainText(
+    "Rejected",
+  );
+  await expect(cards.nth(1).getByRole("heading")).toHaveText("Second memory");
+  await expect(
+    page.getByText("All memories reviewed", { exact: false }),
+  ).toBeVisible();
+  await expect(cards.getByRole("button")).toHaveCount(0);
+  await page.reload();
+  await expect(cards).toHaveCount(3);
+  await expect(page.locator(".memory-sequence")).toHaveText([
+    "Memory 1",
+    "Memory 2",
+    "Memory 3",
+  ]);
+  await expect(cards.first()).toHaveAttribute(
+    "data-status",
+    "edited-and-saved",
+  );
+  await expect(cards.nth(1)).toHaveAttribute("data-status", "rejected");
+  await expect(cards.nth(2)).toHaveAttribute("data-status", "saved");
+  await page.screenshot({
+    path: "test-results/review-history.png",
+    fullPage: true,
+  });
+  await add("Fourth memory");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.nth(3).getByRole("heading")).toHaveText("Fourth memory");
+  await expect(cards.nth(3)).toHaveAttribute("data-status", "pending");
+  await expect(
+    page.getByText("1 memory awaiting a decision", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "End Conversation" }).click();
+  await expect(cards).toHaveCount(4);
+  await cards.nth(3).getByRole("button", { name: "Don’t Save" }).click();
+  await expect(
+    page.getByRole("heading", { name: "You’re all done" }),
+  ).toBeVisible();
 });

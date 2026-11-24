@@ -1055,3 +1055,27 @@ textarea:focus-visible {
   color: #666;
   white-space: nowrap;
 }
+
+.reviewed-count {
+  color: #888;
+}
+.condition-manual .reviewed-memory {
+  border-color: #e2e2e2;
+  background: #fafafa;
+}
+.decision-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #437c5b;
+  font-size: 12px;
+}
+.decision-status[data-status="rejected"],
+.decision-status[data-status="deleted"] {
+  color: #777;
+}
+.decision-status time {
+  margin-left: auto;
+  color: #999;
+  font-size: 11px;
+}

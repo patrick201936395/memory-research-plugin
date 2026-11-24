@@ -27,12 +27,16 @@ for (const condition of [
         .getByLabel("Memory text")
         .fill("You prefer vegan restaurants.");
       await page.getByRole("button", { name: "Save changes" }).click();
-      await expect(page.locator(".memory-card")).toHaveCount(2);
+      await expect(
+        page.locator('.memory-card[data-status="pending"]'),
+      ).toHaveCount(2);
       await page
         .getByRole("button", { name: "Don’t Save", exact: true })
         .first()
         .click();
-      await expect(page.locator(".memory-card")).toHaveCount(1);
+      await expect(
+        page.locator('.memory-card[data-status="pending"]'),
+      ).toHaveCount(1);
       await page.getByRole("button", { name: "Save", exact: true }).click();
     }
     await page.getByRole("button", { name: "End Conversation" }).click();
