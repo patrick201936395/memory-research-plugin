@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "@photon-ai/pho-ui/components/button";
+import { Menu } from "@photon-ai/pho-ui/components/menu";
 import { Input } from "@photon-ai/pho-ui/components/input";
 import {
   IconFingerprint,
   IconArrowUpRight,
   IconCopy,
+  IconChevronDown,
   IconCheck,
   IconDownload,
   IconBookmark,
@@ -19,6 +21,7 @@ import {
 import {
   CONDITIONS,
   SCENARIOS,
+  PROMPTS,
   emptyState,
   pending,
   saved,
@@ -322,7 +325,7 @@ function App() {
                             setConfig({ ...config, scenarioId: e.target.value })
                           }
                         >
-                          {Object.entries(SCENARIOS).map(([k, v]) => (
+                          {Object.entries(PROMPTS).map(([k, v]) => (
                             <option key={k} value={k}>
                               {v.name}
                             </option>
@@ -462,8 +465,10 @@ function App() {
                     </>
                   </section>
                   <PromptCard
-                    key={config.scenarioId}
-                    prompt={SCENARIOS[config.scenarioId].prompt}
+                    scenarioId={config.scenarioId}
+                    onSelect={(scenarioId) =>
+                      setConfig((current) => ({ ...current, scenarioId }))
+                    }
                   />
                   <div className="start-row">
                     <p>
@@ -490,7 +495,10 @@ function App() {
                     <div className="session-toolbar">
                       <PromptCard
                         key={session.sessionId}
-                        prompt={SCENARIOS[session.scenarioId].prompt}
+                        scenarioId={session.scenarioId}
+                        onCopied={(scenarioId) =>
+                          send({ type: "PROMPT_COPIED", scenarioId })
+                        }
                         buttonOnly
                       />
                       {!ended && (
@@ -1048,80 +1056,121 @@ function MemoryCard({
     </article>
   );
 }
-function PromptCard({ prompt, compact = false, buttonOnly = false }) {
+function PromptCard({
+  scenarioId = "travel",
+  onSelect,
+  onCopied,
+  buttonOnly = false,
+}) {
+  const [selectedId, setSelectedId] = useState(
+    Object.hasOwn(PROMPTS, scenarioId) ? scenarioId : "travel",
+  );
   const [copied, setCopied] = useState(false),
     [copyError, setCopyError] = useState("");
+  useEffect(() => {
+    setSelectedId(Object.hasOwn(PROMPTS, scenarioId) ? scenarioId : "travel");
+  }, [scenarioId]);
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 2000);
     return () => clearTimeout(timer);
   }, [copied]);
-  const copy = async () => {
+  const copy = async (id) => {
+    setCopied(false);
+    setCopyError("");
+    setSelectedId(id);
     try {
-      await navigator.clipboard.writeText(prompt);
-      setCopyError("");
-      setCopied(true);
+      await navigator.clipboard.writeText(PROMPTS[id].prompt);
     } catch {
       setCopyError(
-        "Could not copy. Select the prompt text and copy it manually.",
+        "Could not copy. Select the prompt text below and copy it manually.",
       );
+      return;
+    }
+    setCopied(true);
+    onSelect?.(id);
+    try {
+      await onCopied?.(id);
+    } catch {
+      setCopyError("Prompt copied, but the study log could not be updated.");
     }
   };
+  const dropdown = (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button
+            size="sm"
+            variant="outlined"
+            prefix={copied ? IconCheck : IconCopy}
+            suffix={IconChevronDown}
+          />
+        }
+      >
+        {copied ? "Copied!" : "Copy prompt"}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner
+          align="start"
+          sideOffset={8}
+          className="prompt-menu-positioner"
+        >
+          <Menu.Popup
+            className="prompt-menu"
+            aria-label="Choose a prompt to copy"
+          >
+            <Menu.Group>
+              <Menu.GroupLabel>Choose a prompt to copy</Menu.GroupLabel>
+              {Object.entries(PROMPTS).map(([id, item], index) => (
+                <Menu.Item
+                  key={id}
+                  className="prompt-menu-item"
+                  onClick={() => copy(id)}
+                  aria-label={item.name}
+                >
+                  <span className="prompt-menu-number">{index + 1}</span>
+                  <span className="prompt-menu-text">
+                    <strong>{item.name}</strong>
+                    <span>{item.prompt}</span>
+                  </span>
+                </Menu.Item>
+              ))}
+            </Menu.Group>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+  const feedback = (
+    <>
+      <span className="sr-only" role="status">
+        {copied ? `${PROMPTS[selectedId].name} prompt copied to clipboard` : ""}
+      </span>
+      {copyError && (
+        <div className="copy-error" role="alert">
+          <p>{copyError}</p>
+          {!copied && (
+            <p className="copy-fallback">{PROMPTS[selectedId].prompt}</p>
+          )}
+        </div>
+      )}
+    </>
+  );
   if (buttonOnly)
     return (
       <div className="copy-prompt-control">
-        <Button
-          size="sm"
-          variant="outlined"
-          prefix={copied ? IconCheck : IconCopy}
-          onClick={copy}
-        >
-          {copied ? "Copied!" : "Copy prompt"}
-        </Button>
-        {copyError && (
-          <p role="alert" className="copy-error">
-            {copyError}
-            <br />
-            {prompt}
-          </p>
-        )}
-        <span className="sr-only" role="status">
-          {copied ? "Prompt copied to clipboard" : ""}
-        </span>
+        {dropdown}
+        {feedback}
       </div>
     );
   return (
-    <section
-      className={"prompt-card " + (compact ? "compact-prompt" : "")}
-      aria-label="Conversation prompt"
-    >
+    <section className="prompt-card" aria-label="Conversation prompt">
       <div className="prompt-controls">
         <span>Conversation prompt</span>
-        <Button
-          size="sm"
-          variant="outlined"
-          prefix={copied ? IconCheck : IconCopy}
-          onClick={copy}
-        >
-          {copied ? "Copied!" : "Copy prompt"}
-        </Button>
+        {dropdown}
       </div>
-      {compact ? (
-        <details>
-          <summary>Show prompt</summary>
-          <p>{prompt}</p>
-        </details>
-      ) : (
-        <p>{prompt}</p>
-      )}
-      {copyError && (
-        <p role="alert" className="copy-error">
-          {copyError}
-        </p>
-      )}
-      <span className="sr-only" role="status">
-        {copied ? "Prompt copied to clipboard" : ""}
-      </span>
+      <p>{PROMPTS[selectedId].prompt}</p>
+      {feedback}
     </section>
   );
 }

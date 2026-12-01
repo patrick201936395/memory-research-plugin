@@ -1079,3 +1079,47 @@ textarea:focus-visible {
   color: #999;
   font-size: 11px;
 }
+
+.prompt-menu-positioner {
+  z-index: 60;
+}
+.prompt-menu {
+  width: min(350px, calc(100vw - 36px));
+  max-height: min(620px, var(--available-height));
+  overflow-y: auto;
+}
+.prompt-menu-item {
+  align-items: flex-start;
+  padding: 12px 10px;
+  gap: 10px;
+}
+.prompt-menu-number {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  color: #777;
+  margin-top: 1px;
+}
+.prompt-menu-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  white-space: normal;
+}
+.prompt-menu-text strong {
+  font-size: 14px;
+}
+.prompt-menu-text > span {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #777;
+}
+.copy-fallback {
+  user-select: text;
+}

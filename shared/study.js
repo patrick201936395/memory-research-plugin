@@ -3,17 +3,26 @@ export const CONDITIONS = {
   manual: "Real-time Manual Save",
   summary: "Summary Save",
 };
-export const SCENARIOS = {
+export const PROMPTS = {
   travel: {
-    name: "A weekend away",
+    name: "Weekend trip",
     prompt:
-      "Plan a weekend trip. Tell your assistant about your food preferences, budget, and the activities you enjoy.",
+      "Help me plan a weekend trip. Before suggesting an itinerary, ask me about my budget, what I like to eat, and the kinds of activities I enjoy.",
   },
   learning: {
-    name: "A learning plan",
+    name: "Exam study plan",
     prompt:
-      "Build a learning plan. Share what you want to learn, how you like to study, and the time you have available.",
+      "Help me make a study plan for an upcoming exam. Before suggesting a schedule, ask me when the exam is, when I prefer to study, and what kinds of practice help me learn.",
   },
+  headphones: {
+    name: "Wireless headphones",
+    prompt:
+      "Help me choose a pair of wireless headphones. Before recommending any options, ask me about my budget, where I’ll use them most, and which features matter to me.",
+  },
+};
+export const SCENARIOS = {
+  ...PROMPTS,
+  // Preserve labels for sessions created before the prompt menu was added.
   work: {
     name: "A better workday",
     prompt:
@@ -294,6 +303,15 @@ export function apply(state, action) {
       )
     )
       log(s, action.event, {}, action.id);
+    return s;
+  }
+  if (type === "PROMPT_COPIED") {
+    if (!Object.hasOwn(PROMPTS, action.scenarioId))
+      throw new Error("Unknown conversation prompt.");
+    log(s, "prompt_copied", {
+      scenarioId: action.scenarioId,
+      prompt: PROMPTS[action.scenarioId].prompt,
+    });
     return s;
   }
   if (type === "EXPORT") {

@@ -265,7 +265,13 @@ async function handle(message, sender) {
     };
   }
   if (
-    !["DECIDE", "SHOWN", "EXPORT", "RETURN_TO_CONTROLS"].includes(message.type)
+    ![
+      "DECIDE",
+      "SHOWN",
+      "EXPORT",
+      "RETURN_TO_CONTROLS",
+      "PROMPT_COPIED",
+    ].includes(message.type)
   )
     throw Error("Unknown control.");
   return { state: await dispatch(message) };
