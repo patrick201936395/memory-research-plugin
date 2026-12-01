@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures.js";
-import { SCENARIOS } from "../../shared/study.js";
+import { SCENARIOS, PROMPTS } from "../../shared/study.js";
 for (const [condition, name] of [
   ["automatic", "Automatic Save"],
   ["manual", "Real-time Manual Save"],
@@ -52,23 +52,60 @@ for (const [condition, name] of [
     });
   });
 }
-test("copy prompt works before and during a session using the chosen scenario", async ({
+test("prompt dropdown copies all three exact prompts before and during a session", async ({
   page,
 }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByLabel("Study scenario").selectOption("learning");
-  await page.getByRole("button", { name: "Copy prompt", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    SCENARIOS.learning.prompt,
-  );
+  for (const [id, item] of Object.entries(PROMPTS)) {
+    await page.getByRole("button", { name: /Copy prompt|Copied!/ }).click();
+    await expect(page.getByRole("menuitem")).toHaveCount(3);
+    await page.getByRole("menuitem", { name: item.name, exact: true }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      item.prompt,
+    );
+    await expect(page.getByLabel("Study scenario")).toHaveValue(id);
+  }
   await page.getByLabel("Participant ID").fill("COPY001");
   await page.getByLabel("Practice with sample memories").check();
   await page.getByRole("button", { name: "Start Session" }).click();
-  await page.getByRole("button", { name: "Copy prompt", exact: true }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    SCENARIOS.learning.prompt,
-  );
+  for (const [id, item] of Object.entries(PROMPTS)) {
+    await page.getByRole("button", { name: /Copy prompt|Copied!/ }).click();
+    await page.getByRole("menuitem", { name: item.name, exact: true }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      item.prompt,
+    );
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const { state } = await chrome.runtime.sendMessage({ type: "GET" });
+          return state.events
+            .filter((e) => e.eventType === "prompt_copied")
+            .at(-1)?.details.scenarioId;
+        }),
+      )
+      .toBe(id);
+  }
+});
+test("prompt dropdown fits a narrow panel and supports keyboard dismissal", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.getByRole("button", { name: "Copy prompt" }).press("ArrowDown");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(page.getByRole("menuitem")).toHaveCount(3);
+  const box = await page.getByRole("menu").boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await page.screenshot({
+    path: "test-results/prompt-menu.png",
+    fullPage: true,
+    animations: "disabled",
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Copy prompt" })).toBeFocused();
 });
 
 for (const [condition, name] of [
